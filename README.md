@@ -6,7 +6,6 @@ Todos los datos son sintéticos (el Centro Horizonte es una institución fictici
 
 ## Equipo
 
-> Completar con los nombres reales.
 
 - Catherine Ohaco
 - Romina Gilarde
