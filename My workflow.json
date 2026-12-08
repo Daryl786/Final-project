@@ -12,9 +12,9 @@
       "typeVersion": 2.2,
       "position": [
         0,
-        0
+        208
       ],
-      "id": "387fd319-b398-495a-ac16-6715fe9c5446",
+      "id": "c18a516f-704f-45ab-af0d-f82f3c9a12ee",
       "name": "Webhook",
       "webhookId": "82d27ee6-a456-4ed0-bfa4-bdc326219650"
     },
@@ -26,9 +26,9 @@
       "typeVersion": 1.5,
       "position": [
         1248,
-        224
+        432
       ],
-      "id": "833b9f1d-bb45-44a1-9c4e-3c877d2e0a46",
+      "id": "a554f200-0e9b-428b-987d-6e0001fa1274",
       "name": "Respond to Webhook"
     },
     {
@@ -40,9 +40,9 @@
       "typeVersion": 1.1,
       "position": [
         208,
-        208
+        416
       ],
-      "id": "6158823f-74ed-4214-8a95-7cb680e837b2",
+      "id": "e50b7767-aad7-4e77-a1f4-88dcfa4149f4",
       "name": "Read/Write Files from Disk"
     },
     {
@@ -54,9 +54,9 @@
       "typeVersion": 1.2,
       "position": [
         432,
-        -208
+        0
       ],
-      "id": "289e3f1b-45c4-42dc-a025-565e32901f57",
+      "id": "31da3765-0688-417a-bb75-4776683964c3",
       "name": "Extract from File"
     },
     {
@@ -81,13 +81,15 @@
       "typeVersion": 1.2,
       "position": [
         672,
-        224
+        432
       ],
-      "id": "802629f4-ebf2-4dbc-ab1b-7eff2c532746",
+      "id": "add405b7-3e8e-4a55-8a0f-ded27ab60b80",
       "name": "Message a model",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
       "credentials": {
         "googlePalmApi": {
-          "id": "Ifxzqiz93ARneBVr",
+          "id": "yS5hEoXlTkL3Z5KG",
           "name": "Google Gemini(PaLM) Api account"
         }
       }
@@ -100,9 +102,9 @@
       "typeVersion": 2,
       "position": [
         1040,
-        -160
+        48
       ],
-      "id": "1d716761-523c-4e25-b8d4-3bed5711a741",
+      "id": "5dda096e-c2bf-405b-848e-e5409b71f705",
       "name": "Code in JavaScript"
     }
   ],
@@ -164,17 +166,17 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "9e922b54-2fa9-40cf-b1da-26d380413253",
+  "versionId": "4cdd624a-ce73-4140-87c4-91ed977e28da",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "0df895e374d17c058efacc97096610022c8ffe32421ed14438f6cfed62ca4a5d"
+    "instanceId": "bc2c03cee0c265f8e57c7f86e2333747f3ba2557b15192a8f7f02f8856aefc78"
   },
   "nodeGroups": [],
-  "id": "3KLmC3u3NakABmkM",
+  "id": "pA4LUGJYEyEIschZ",
   "tags": []
 }
