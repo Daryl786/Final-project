@@ -1,7 +1,7 @@
 # Bitácora de Desarrollo y Decisiones Técnicas
 
 **Equipo:**   C.M.R Systems (Code, Method & Results)
-**Proyecto:** Procesador de consultas académicas 
+**Proyecto:** Sistema inteligente de gestión de consultas 
 
 ---
 
