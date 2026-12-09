@@ -187,7 +187,7 @@ Los resultados, con el esperado de cada caso definido antes de ejecutar, están 
 
 ## Documentación
 
-* [Diseño de la solución](docs/diseno.md)
+* [Diseño de la solución](docs/diseño.md)
 * [Bitácora del equipo](docs/bitacora.md)
 * [Registro de pruebas](docs/pruebas.md)
 * [Presentación y demostración](presentacion/README.md)
