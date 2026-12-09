@@ -20,10 +20,10 @@
 ---
 
 ## Sesión 2 — Diseño del flujo e implementación de `processor.py`
-* **Fecha:** [DD/MM/2026]  
-* **Participantes:** [Nombres]  
+* **Fecha:** 03/12/2026  
+* **Participantes:** Catherin Ohaco, Martín García, Romina Gilarde
 
-### Qué hicimos
+### ¿Qué hicimos?
 * Diseñamos e implementamos el script principal `processor.py` junto con la plantilla `config.example.json`.
 * Establecimos un orden de ejecución preventivo (*fail-fast*): el programa lee primero la configuración y carga `data/state.json` antes de acceder a la carpeta `inbox/`.
 
@@ -36,10 +36,10 @@
 ---
 
 ## Sesión 3 — Armado del flujo en n8n y sanitización de respuestas
-* **Fecha:** [DD/MM/2026]  
-* **Participantes:** [Nombres]  
+* **Fecha:** 04/12/2026  
+* **Participantes:** Catherin Ohaco, Martín García, Romina Gilarde 
 
-### Qué hicimos
+### ¿Qué hicimos?
 * Construimos el flujo en n8n conectando el disparador `Webhook` (POST), la lectura de `knowledge_base.md`, la llamada al modelo Gemini y la respuesta mediante `Respond to Webhook`.
 * Redactamos las instrucciones del modelo restringiendo sus respuestas exclusivamente al contenido de la base de conocimiento.
 
@@ -49,10 +49,10 @@
 ---
 
 ## Sesión 4 — Pruebas técnicas, validación de casos y ajustes
-* **Fecha:** [DD/MM/2026]  
-* **Participantes:** [Nombres]  
-
-### Qué hicimos
+* **Fecha:** 07/12/2026  
+* **Participantes:** Catherin Ohaco, Martín García, Romina Gilarde
+  
+### ¿Qué hicimos?
 * Ejecutamos pruebas técnicas sobre escenarios críticos: n8n detenido (fallo de conexión), archivo `.txt` vacío, archivo de estado corrupto y reejecución sobre consultas ya procesadas.
 * Corrimos los 12 casos públicos y los 3 casos adicionales definidos por el equipo, documentando los resultados en `docs/pruebas.md`.
 
@@ -63,3 +63,14 @@
 
 ## Registro de uso de herramientas de apoyo (IA)
 El diseño de la arquitectura, las decisiones de flujo, la validación de contratos y las pruebas fueron definidos y ejecutados por el equipo. El uso de herramientas de IA se limitó puntualmente a consultas de sintaxis en Python (manejo de `pathlib` y `argparse`) y revisión de estilo de la documentación. Todo el código incorporado fue revisado línea por línea, adaptado a `especificacion_tecnica.md` y validado mediante pruebas locales por los integrantes del grupo.
+
+Sesión 6 — Modificaciónes y prueba 1
+Fecha: 09/12/2026
+Participantes: Catherin Ohaco, Martín García, Romina Gilarde
+
+### ¿Qué hicimos?
+Optimización del procesamiento mediante envío de consultas en lote (Batching)
+• Objetivo / Incidencia: El procesamiento secuencial (consulta por consulta) generaba tiempos de ejecución elevados debido a la latencia de múltiples llamadas individuales al webhook y a la API del modelo de lenguaje.
+
+### Decisiones tomadas tras las pruebas
+Se configuró el envío y procesamiento de consultas en lotes (batch), permitiendo agrupar múltiples solicitudes en una misma ejecución para reducir la sobrecarga de red, optimizar el tiempo total de respuesta del sistema y mantener el control consolidado de resultados (resueltas, a revisión y errores).
