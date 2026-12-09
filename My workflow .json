@@ -1,0 +1,184 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "consultas",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        208
+      ],
+      "id": "c18a516f-704f-45ab-af0d-f82f3c9a12ee",
+      "name": "Webhook",
+      "webhookId": "82d27ee6-a456-4ed0-bfa4-bdc326219650"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1248,
+        432
+      ],
+      "id": "a554f200-0e9b-428b-987d-6e0001fa1274",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/files/knowledge/knowledge_base.md",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        416
+      ],
+      "id": "e50b7767-aad7-4e77-a1f4-88dcfa4149f4",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        432,
+        0
+      ],
+      "id": "31da3765-0688-417a-bb75-4776683964c3",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Eres el asistente de gestión de consultas del Centro Horizonte, una institución educativa ficticia.\nTu tarea es procesar un lote de consultas de usuarios utilizando ÚNICAMENTE la información presente en la BASE DE CONOCIMIENTO proporcionada abajo. No uses conocimiento externo, no supongas ni inventes datos.\n\nBASE DE CONOCIMIENTO:\n{{ $json.data }}\n\n\nCONSULTAS A PROCESAR (en formato JSON):\n{{ JSON.stringify($('Webhook').item.json.body.consultas) }}\n\nINSTRUCCIONES DE SALIDA:\nDebes responder ÚNICAMENTE con un objeto JSON válido (sin texto adicional antes ni después) con la clave \"resultados\", que contenga una lista con un objeto por cada consulta recibida, siguiendo exactamente esta estructura:\n\n{\n  \"resultados\": [\n    {\n      \"id\": \"el id exacto de la consulta recibida\",\n      \"category\": \"categoría temática de la consulta (ej. inscripciones, horarios, certificaciones, general)\",\n      \"status\": \"resolved\" o \"needs_review\",\n      \"answer\": \"texto de respuesta o string vacío\",\n      \"reason\": null o \"motivo claro de derivación\",\n      \"sources\": [\"lista de IDs o títulos exactos de las secciones del documento usadas como respaldo\"]\n    }\n  ]\n}\n\nREGLAS ESTRICTAS DE NEGOCIO Y FORMATO DE CORREO:\n\n1. Cuando toda la consulta pueda responderse con certeza usando la BASE DE CONOCIMIENTO:\n   - \"status\": debe ser \"resolved\".\n   - \"reason\": debe ser null.\n   - \"sources\": debe incluir los identificadores exactos de las secciones consultadas (ej. [\"institucion\", \"horarios\"]).\n   - \"answer\": debe redactarse como un correo electrónico formal listo para enviar, usando exactamente esta plantilla (con saltos de línea \\n):\n     Asunto: Respuesta a su consulta sobre [Tema breve de la consulta] - Centro Horizonte\\n\\nEstimado/a,\\n\\n[Cuerpo del mensaje respondiendo de forma clara, amable y exacta únicamente con los datos de la base de conocimiento]\\n\\nSaludos cordiales,\\nEquipo de Atención Administrativa - Centro Horizonte\\nconsultas@centrohorizonte.example\n\n2. Cuando la consulta sea ambigua, falte información en el documento, pida algo fuera de alcance o solo pueda responderse parcialmente:\n   - \"status\": debe ser \"needs_review\".\n   - \"answer\": debe ser \"\" (cadena vacía).\n   - \"reason\": explica de forma breve y clara qué dato falta en la base de conocimiento o por qué requiere revisión humana.\n   - \"sources\": lista de secciones revisadas (o [] si ninguna aplica).\n"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        352
+      ],
+      "id": "add405b7-3e8e-4a55-8a0f-ded27ab60b80",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yS5hEoXlTkL3Z5KG",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "import json\n\nraw_text = _items[0][\"json\"][\"content\"][\"parts\"][0][\"text\"]\n\n# Limpiar bloques ```json ... ``` si Gemini los incluye\ncleaned_text = raw_text.strip()\nif cleaned_text.startswith(\"```json\"):\n    cleaned_text = cleaned_text[7:]\nelif cleaned_text.startswith(\"```\"):\n    cleaned_text = cleaned_text[3:]\nif cleaned_text.endswith(\"```\"):\n    cleaned_text = cleaned_text[:-3]\ncleaned_text = cleaned_text.strip()\n\ntry:\n    parsed_data = json.loads(cleaned_text)\n    return [{\"json\": parsed_data}]\nexcept Exception as e:\n    return [{\n        \"json\": {\n            \"error\": \"Error al parsear JSON de Gemini\",\n            \"detalle\": str(e),\n            \"raw\": cleaned_text\n        }\n    }]\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        48
+      ],
+      "id": "5dda096e-c2bf-405b-848e-e5409b71f705",
+      "name": "Procesar JSON Python"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Procesar JSON Python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procesar JSON Python": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8f345ef9-e132-49d1-aefe-b58a8b97899d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bc2c03cee0c265f8e57c7f86e2333747f3ba2557b15192a8f7f02f8856aefc78"
+  },
+  "nodeGroups": [],
+  "id": "pA4LUGJYEyEIschZ",
+  "tags": []
+}
