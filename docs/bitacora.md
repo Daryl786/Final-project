@@ -61,10 +61,7 @@
 
 ---
 
-## Registro de uso de herramientas de apoyo (IA)
-El diseño de la arquitectura, las decisiones de flujo, la validación de contratos y las pruebas fueron definidos y ejecutados por el equipo. El uso de herramientas de IA se limitó puntualmente a consultas de sintaxis en Python (manejo de `pathlib` y `argparse`) y revisión de estilo de la documentación. Todo el código incorporado fue revisado línea por línea, adaptado a `especificacion_tecnica.md` y validado mediante pruebas locales por los integrantes del grupo.
-
-Sesión 6 — Modificaciónes y prueba 1
+ ## Sesión 5 — Modificaciónes y prueba 1
 Fecha: 09/12/2026
 Participantes: Catherin Ohaco, Martín García, Romina Gilarde
 
@@ -74,3 +71,6 @@ Optimización del procesamiento mediante envío de consultas en lote (Batching)
 
 ### Decisiones tomadas tras las pruebas
 Se configuró el envío y procesamiento de consultas en lotes (batch), permitiendo agrupar múltiples solicitudes en una misma ejecución para reducir la sobrecarga de red, optimizar el tiempo total de respuesta del sistema y mantener el control consolidado de resultados (resueltas, a revisión y errores).
+
+## Registro de uso de herramientas de apoyo (IA)
+El diseño de la arquitectura, las decisiones de flujo, la validación de contratos y las pruebas fueron definidos y ejecutados por el equipo. El uso de herramientas de IA se limitó puntualmente a consultas de sintaxis en Python (manejo de `pathlib` y `argparse`) y revisión de estilo de la documentación. Todo el código incorporado fue revisado línea por línea, adaptado a `especificacion_tecnica.md` y validado mediante pruebas locales por los integrantes del grupo.
