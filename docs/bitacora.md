@@ -7,7 +7,7 @@
 
 ## Sesión 1 — Análisis del problema y alcance del sistema
 * **Fecha:** 02/12/2026  
-* **Participantes:** Catherin Ohaco, Martin García, Romina Gilarde 
+* **Participantes:** Catherine Ohaco, Martin García, Romina Gilarde 
 
 ### ¿Qué hicimos?
 * Revisamos la documentación base del proyecto (`especificacion_tecnica.md`, `http_client.py` y `knowledge_base.md`) para delimitar las responsabilidades de cada componente.
@@ -21,7 +21,7 @@
 
 ## Sesión 2 — Diseño del flujo e implementación de `processor.py`
 * **Fecha:** 03/12/2026  
-* **Participantes:** Catherin Ohaco, Martín García, Romina Gilarde
+* **Participantes:** Catherine Ohaco, Martín García, Romina Gilarde
 
 ### ¿Qué hicimos?
 * Diseñamos e implementamos el script principal `processor.py` junto con la plantilla `config.example.json`.
@@ -37,7 +37,7 @@
 
 ## Sesión 3 — Armado del flujo en n8n y sanitización de respuestas
 * **Fecha:** 04/12/2026  
-* **Participantes:** Catherin Ohaco, Martín García, Romina Gilarde 
+* **Participantes:** Catherine Ohaco, Martín García, Romina Gilarde 
 
 ### ¿Qué hicimos?
 * Construimos el flujo en n8n conectando el disparador `Webhook` (POST), la lectura de `knowledge_base.md`, la llamada al modelo Gemini y la respuesta mediante `Respond to Webhook`.
@@ -50,7 +50,7 @@
 
 ## Sesión 4 — Pruebas técnicas, validación de casos y ajustes
 * **Fecha:** 07/12/2026  
-* **Participantes:** Catherin Ohaco, Martín García, Romina Gilarde
+* **Participantes:** Catherine Ohaco, Martín García, Romina Gilarde
   
 ### ¿Qué hicimos?
 * Ejecutamos pruebas técnicas sobre escenarios críticos: n8n detenido (fallo de conexión), archivo `.txt` vacío, archivo de estado corrupto y reejecución sobre consultas ya procesadas.
@@ -63,7 +63,7 @@
 
  ## Sesión 5 — Modificaciónes y prueba 1
 Fecha: 09/12/2026
-Participantes: Catherin Ohaco, Martín García, Romina Gilarde
+Participantes: Catherine Ohaco, Martín García, Romina Gilarde
 
 ### ¿Qué hicimos?
 Optimización del procesamiento mediante envío de consultas en lote (Batching)
@@ -76,7 +76,7 @@ Se configuró el envío y procesamiento de consultas en lotes (batch), permitien
 El diseño de la arquitectura, las decisiones de flujo, la validación de contratos y las pruebas fueron definidos y ejecutados por el equipo. El uso de herramientas de IA se limitó puntualmente a consultas de sintaxis en Python (manejo de `pathlib` y `argparse`) y revisión de estilo de la documentación. Todo el código incorporado fue revisado línea por línea, adaptado a `especificacion_tecnica.md` y validado mediante pruebas locales por los integrantes del grupo.
 ## Sesión 6 — Concurrencia controlada y ajuste del prompt (Regla de Todo o Nada)
 Fecha: 11/12/2026 - 14/12/2026
-Participantes: Catherin Ohaco, Martín García, Romina Gilarde
+Participantes: Catherine Ohaco, Martín García, Romina Gilarde
 ### ¿Qué hicimos?
 Incorporamos ejecución concurrente controlada en processor.py mediante sub-lotes (TAMANO_LOTE = 5) y ThreadPoolExecutor (MAX_HILOS = 3), además de normalización de espacios en las respuestas recibidas.
 Analizamos los resultados completos de las 14 consultas en data/state.json y detectamos que ante preguntas mixtas (como consulta_009 y consulta_010) el modelo respondía parcialmente en estado resolved aclarando qué datos faltaban, en lugar de derivarlas a revisión humana.
