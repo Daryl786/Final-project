@@ -67,3 +67,21 @@ urllib.error.HTTPError: HTTP Error 500: Internal Server Error
 
 {"code":404,"message":"This webhook is not registered for GET requests. Did you mean to make a POST request?"}
 
+## Comparación de una mejora
+
+- Cambio propuesto: Incorporación de la "Regla de Todo o Nada" en el prompt del nodo Message a model (Google Gemini models/gemini-3.5-flash-lite) en n8n, prohibiendo explícitamente responder de forma parcial (resolved) cuando una consulta mixta incluye preguntas sin respaldo en knowledge_base.md.
+- Por qué se propuso: En la corrida inicial, ante consultas mixtas como consulta_009 (edad + cursos presenciales en enero 2027) y consulta_010 (inscripción + pago en cuotas), el modelo devolvía status: "resolved" respondiendo la parte conocida y aclarando en el cuerpo del correo que no había información publicada sobre el resto, en lugar de derivarlas a revisión humana (needs_review).
+- Resultados antes / después (conjunto completo de 14 consultas en 3 sub-lotes):
+  - Antes (sin regla explícita de Todo o Nada):
+    - Resueltas (resolved): 13
+    - A revisión (needs_review): 1 (consulta_012)
+    - Con error (error): 0
+    - Problema: consulta_009 y consulta_010 se marcaban como resolved con respuestas parciales.
+  - Después (con regla de Todo o Nada en Message a model):
+    - Resueltas (resolved): 11 (consulta_001 a 008, 011, 013, 014)
+    - A revisión (needs_review): 3 (consulta_009, consulta_010, consulta_012)
+    - Con error (error): 0
+    - Mejora verificada: consulta_009 y consulta_010 pasaron correctamente a needs_review con motivo explícito en reason y answer: "".
+- Regresiones y casos fallidos conservados:
+  - No se introdujeron regresiones ni errores de formato JSON (error: 0).
+  - En casos límite como consulta_011, 013 y 014, el modelo siguió resolviendo (resolved) al inferir la respuesta desde las políticas generales del documento (gratuidad y plazos cerrados), comportamiento que se mantiene documentado como margen interpretativo propio de un LLM.
