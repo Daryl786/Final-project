@@ -3,6 +3,10 @@
 **Equipo:**   C.M.R Systems (Code, Method & Results)
 **Proyecto:** Sistema inteligente de gestión de consultas 
 
+## Integrantes y acuerdos de trabajo
+- Integrantes: Catherin Ohaco, Martín García, Romina Gilarde.
+- Dinámica de trabajo simultáneo: Todo el equipo trabajó de forma conjunta y en simultáneo a lo largo del desarrollo, analizando requerimientos, tomando decisiones técnicas y validando pruebas en equipo.
+- Comunicación y revisión continua por Discord: Ante cualquier ajuste, corrección de errores o modificación en el código o en el flujo de n8n, los cambios y evidencias se compartían por Discord para ser chequeados y aprobados por todos los integrantes antes de consolidar cada versión.
 ---
 
 ## Sesión 1 — Análisis del problema y alcance del sistema
