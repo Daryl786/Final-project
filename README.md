@@ -143,14 +143,19 @@ Para procesar una consulta nueva, agregar un archivo con un identificador nuevo 
 
 |Archivo o carpeta|Función|
 |-|-|
+|`__pycache__`|Caché de bytecode generada por Python|
 |`processor.py`|Programa principal|
 |`http\\\\\\\_client.py`|Función `call\\\\\\\_n8n` para el transporte HTTP (proporcionada)|
 |`compose.yaml`|Instancia local de n8n con versión fijada|
-|`config.json`|Configuración de ejemplo, sin secretos|
+|`README.md`|Documentación principal del proyecto|
+|`config.json`|Configuración, sin secretos|
+|`especificacion_tecnica.md`|Especificación técnica|
+|`criterios_evaluacion.md`|Criterios de evaluación|
+|`guia_de_inicio.md`|Guía de inicio|
 |`workflow.json`|Workflow de n8n exportado, con el prompt|
 |`knowledge/knowledge\\\\\\\_base.md`|Documentación sintética del Centro Horizonte|
 |`inbox/consulta\\\\\\\_\\\\\\\*.txt`|Consultas de entrada|
-|`data/`|Archivos de ejecución locales (estado)|
+|`n8n-task-runners.json`|Configuración de task runners de n8n|
 |`docs/`|Diseño, bitácora y pruebas|
 |`presentacion/`|Presentación y guía de la demostración|
 
