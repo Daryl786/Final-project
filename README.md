@@ -156,19 +156,6 @@ Los resultados, con el esperado de cada caso definido antes de ejecutar, están 
 
 \[Completar: comandos o pasos exactos que usó el equipo para las pruebas de contrato y de modificación del workflow.]
 
-## Limitaciones conocidas
-
-> Actualizar con los resultados finales de `docs/pruebas.md`.
-
-* **El contenido de Gemini no es determinista.** Una misma consulta puede dar resultados distintos entre ejecuciones. Python valida el formato del contrato, pero no comprueba que la respuesta esté realmente respaldada por la documentación: eso se revisó manualmente en las pruebas.
-* **Fallos intermitentes de formato.** En la primera ejecución, dos consultas devolvieron HTTP 500 porque el nodo Code de n8n no pudo convertir en JSON el texto de Gemini. Al reintentar funcionaron. \[Actualizar con la causa si se confirma.]
-* **Derivaciones incorrectas en la línea base.** Las consultas `consulta\\\\\\\_009` y `consulta\\\\\\\_011` (cursos presenciales en enero de 2027) se resolvieron cuando según la política debían derivarse. \[Actualizar con el resultado de la modificación.]
-* **Python en n8n no está disponible.** La imagen de n8n del starter no incluye Python 3, por eso el nodo Code usa JavaScript.
-* **Cuotas de la capa gratuita de Gemini.** Muchas consultas seguidas pueden agotar el límite.
-* **Disponibilidad del modelo.** Si `gemini-3.5-flash-lite` no está disponible en otra cuenta, consultar al mentor antes de sustituirlo.
-* **Un solo documento de conocimiento**, enviado completo en cada solicitud. No hay búsqueda por similitud (RAG).
-* **No hay vigilancia continua** de la carpeta: el procesamiento se hace al ejecutar el programa.
-* **Datos sintéticos únicamente.** Con datos reales aparecerían riesgos de privacidad que este prototipo no cubre (ver la sección "Uso responsable de IA" en `docs/diseno.md`).
 
 ## Estructura del repositorio
 
