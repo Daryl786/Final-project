@@ -138,24 +138,6 @@ Casos contemplados:
 
 Para procesar una consulta nueva, agregar un archivo con un identificador nuevo (por ejemplo `inbox/consulta\\\\\\\_013.txt`). No se debe cambiar el contenido de una consulta ya finalizada manteniendo su identificador.
 
-## Reproducir las pruebas
-
-Los resultados, con el esperado de cada caso definido antes de ejecutar, están en [`docs/pruebas.md`](docs/pruebas.md). Para repetirlas:
-
-> Las pruebas que alteran archivos de estado se hacen sobre una copia.
-
-|Prueba|Cómo repetirla|
-|-|-|
-|Doce consultas públicas|Borrar o mover `data/state.json` y ejecutar `python processor.py`|
-|Persistencia|Ejecutar `python processor.py` dos veces seguidas: la segunda debe omitir las consultas finalizadas|
-|Reintento de errores|Detener n8n (`docker compose stop`), ejecutar el procesador (quedan en `error`), iniciar n8n (`docker compose up -d --wait`) y ejecutar de nuevo|
-|Consulta vacía|Crear `inbox/consulta\\\\\\\_vacia.txt` sin texto o solo con espacios y ejecutar|
-|Estado corrupto|Con el estado copiado en otra ruta, dañar el JSON a mano, apuntar `state\\\\\\\_file` a esa copia y ejecutar|
-|Respuesta que incumple el contrato|\[Completar: cómo la simularon]|
-|Consultas propias|Agregar archivos `.txt` nuevos a `inbox/`|
-
-\[Completar: comandos o pasos exactos que usó el equipo para las pruebas de contrato y de modificación del workflow.]
-
 
 ## Estructura del repositorio
 
