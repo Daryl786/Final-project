@@ -146,7 +146,7 @@ Para procesar una consulta nueva, agregar un archivo con un identificador nuevo 
 |`processor.py`|Programa principal|
 |`http\\\\\\\_client.py`|Función `call\\\\\\\_n8n` para el transporte HTTP (proporcionada)|
 |`compose.yaml`|Instancia local de n8n con versión fijada|
-|`config.example.json`|Configuración de ejemplo, sin secretos|
+|`config.json`|Configuración de ejemplo, sin secretos|
 |`workflow.json`|Workflow de n8n exportado, con el prompt|
 |`knowledge/knowledge\\\\\\\_base.md`|Documentación sintética del Centro Horizonte|
 |`inbox/consulta\\\\\\\_\\\\\\\*.txt`|Consultas de entrada|
