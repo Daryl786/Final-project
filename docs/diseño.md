@@ -93,4 +93,4 @@ El prototipo automatiza la clasificación, validación y redacción de borradore
 ## Organización del trabajo
 
 - Dinámica de trabajo simultáneo del equipo C.M.R Systems:
-  - Catherine Ohaco, Martín García y Romina Gilarde trabajaron juntos en simultáneo a lo largo de las distintas etapas del proyecto, analizando problemas, tomando decisiones técnicas y probando el sistema en conjunto.
+  - Catherine Ohaco, Martín García y Romina Gilarde trabajamos juntos en simultáneo a lo largo de las distintas etapas del proyecto, analizando problemas, tomando decisiones técnicas y probando el sistema en conjunto.
