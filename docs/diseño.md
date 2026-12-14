@@ -1,5 +1,5 @@
 
-#### Diseño de la solución
+# Diseño de la solución
 
 Equipo: C.M.R Systems (Code, Method & Results)
 Integrantes: Catherin Ohaco, Martín García, Romina Gilarde
@@ -57,7 +57,7 @@ v  Respuesta JSON {"resultados": [...]}
 	• Aislamiento de fallos: Un error de lectura en un archivo o un fallo HTTP en un sub-lote registra únicamente los IDs afectados como error, permitiendo que los demás hilos continúen.
 	• Sub-lotes e hilos (TAMANO_LOTE = 5, MAX_HILOS = 3): Limita el tráfico a un máximo de 15 consultas simultáneas en vuelo, reduciendo drásticamente la latencia frente al envío secuencial sin saturar el webhook local ni exceder límites de cuota de la API.
 
-# Organización del trabajo
+## Organización del trabajo
 *   Dinámica de trabajo simultáneo del equipo C.M.R Systems:
     *   Catherin Ohaco, Martín García y Romina Gilarde trabajaron juntos en simultáneo a lo largo de las distintas etapas del proyecto, analizando problemas, tomando decisiones técnicas y probando el sistema en conjunto.
 *   Comunicación y revisión continua por Discord:
