@@ -16,6 +16,7 @@ El prototipo automatiza la clasificación, validación y redacción de borradore
 
 ## Recorrido de una consulta
 
+```text
 +-----------------------------------------------------------------------+
 
 | 1. ENTRADA (inbox/*.txt)                                              |
@@ -65,6 +66,7 @@ El prototipo automatiza la clasificación, validación y redacción de borradore
 |    - Verifica contrato estricto en validar_respuesta_item()           |
 |    - Normaliza espacios y guarda resultados con fecha UTC             |
 +-----------------------------------------------------------------------+
+```
 
 ### Responsabilidades por componente
 - Python (processor.py): Orquestación local determinista. Lee config.json, aplica control preventivo (Fail-Fast si estado.json está corrupto), omite consultas ya finalizadas (idempotencia), divide pendientes en sub-lotes de 5, gestiona concurrencia controlada (máximo 3 hilos), valida estrictamente el contrato JSON recibido y persiste resultados con marcas de tiempo UTC.
