@@ -17,23 +17,57 @@ El prototipo automatiza la clasificación, validación y redacción de borradore
 
 ## Recorrido de una consulta
 
-[inbox/*.txt]
-|
-v
-[processor.py (Python)] --> Filtra consultas finalizadas (estado.json) y agrupa en sub-lotes (TAMANO_LOTE = 5)
-|
-v  HTTP POST concurrente (ThreadPoolExecutor, MAX_HILOS = 3)
-[Webhook n8n] ----------> Lee knowledge_base.md desde volumen local y arma el prompt con Regla de Todo o Nada
-|
-v
-[Google Gemini] --------> Clasifica, evalúa cobertura documental y genera JSON estructurado (gemini-3.5-flash-lite)
-|
-v
-[Procesar JSON Python] -> Limpia salida en n8n (retryOnFail activado) y responde al webhook
-|
-v  Respuesta JSON {"resultados": [...]}
-[processor.py (Python)] --> Valida contrato estricto (validar_respuesta_item), normaliza texto y guarda estado.json
+```text
++-----------------------------------------------------------------------+
 
+| 1. ENTRADA (inbox/*.txt)                                              |
+|    Archivos de consulta en texto plano ubicados en la carpeta inbox/  |
++-----------------------------------------------------------------------+
+                                    |
+                                    v
++-----------------------------------------------------------------------+
+
+| 2. ORQUESTADOR LOCAL (processor.py)                                   |
+|    - Valida config.json y carga estado.json (Fail-Fast si hay error)  |
+|    - Omite consultas ya finalizadas (Idempotencia)                    |
+|    - Agrupa pendientes en sub-lotes (TAMANO_LOTE = 5)                 |
++-----------------------------------------------------------------------+
+                                    |
+                                    |  HTTP POST concurrente
+                                    |  (ThreadPoolExecutor, MAX_HILOS = 3)
+                                    v
++-----------------------------------------------------------------------+
+
+| 3. FLUJO DE INTEGRACION (n8n - Webhook)                               |
+|    - Recibe el sub-lote de consultas via POST                         |
+|    - Lee knowledge_base.md desde /files/knowledge/                    |
+|    - Construye el prompt con la Regla de Todo o Nada                  |
++-----------------------------------------------------------------------+
+                                    |
+                                    v
++-----------------------------------------------------------------------+
+
+| 4. MODELO DE LENGUAJE (Google Gemini - gemini-3.5-flash-lite)         |
+|    - Contrasta cada consulta contra knowledge_base.md                 |
+|    - Clasifica en resolved o needs_review y redacta borrador          |
++-----------------------------------------------------------------------+
+                                    |
+                                    v
++-----------------------------------------------------------------------+
+
+| 5. SANITIZACION EN N8N (Nodo Procesar JSON Python)                    |
+|    - Limpia formato de salida (retryOnFail activado)                  |
+|    - Devuelve JSON consolidado {"resultados": [...]} al Webhook       |
++-----------------------------------------------------------------------+
+                                    |
+                                    v
++-----------------------------------------------------------------------+
+
+| 6. VALIDACION Y PERSISTENCIA (processor.py -> estado.json)            |
+|    - Verifica contrato estricto en validar_respuesta_item()           |
+|    - Normaliza espacios y guarda resultados con fecha UTC             |
++-----------------------------------------------------------------------+
+```
 ## Responsabilidades por componente
 
 • Python (processor.py): Orquestación local determinista. Lee config.json, aplica control preventivo (Fail-Fast si estado.json está corrupto), omite consultas ya finalizadas (idempotencia), divide pendientes en sub-lotes de 5, gestiona concurrencia controlada (máximo 3 hilos), valida estrictamente el contrato JSON recibido y persiste resultados con marcas de tiempo UTC.
@@ -59,6 +93,6 @@ v  Respuesta JSON {"resultados": [...]}
 
 ## Organización del trabajo
 *   Dinámica de trabajo simultáneo del equipo C.M.R Systems:
-    *   Catherin Ohaco, Martín García y Romina Gilarde trabajaron juntos en simultáneo a lo largo de las distintas etapas del proyecto, analizando problemas, tomando decisiones técnicas y probando el sistema en conjunto.
+    *   Catherin Ohaco, Martín García y Romina Gilarde trabajamos juntos en simultáneo a lo largo de las distintas etapas del proyecto, analizando problemas, tomando decisiones técnicas y probando el sistema en conjunto.
 *   Comunicación y revisión continua por Discord:
     *   Cada vez que un integrante realizaba un ajuste, corregía un error o modificaba el código o el flujo de n8n, compartía los cambios y evidencias por Discord para que todo el equipo los revisara, probara en sus entornos y aprobara antes de consolidar la versión final.
