@@ -78,12 +78,14 @@ Se configuró el envío y procesamiento de consultas en lotes (batch), permitien
 
 ## Registro de uso de herramientas de apoyo (IA)
 El diseño de la arquitectura, las decisiones de flujo, la validación de contratos y las pruebas fueron definidos y ejecutados por el equipo. El uso de herramientas de IA se limitó puntualmente a consultas de sintaxis en Python (manejo de `pathlib` y `argparse`) y revisión de estilo de la documentación. Todo el código incorporado fue revisado línea por línea, adaptado a `especificacion_tecnica.md` y validado mediante pruebas locales por los integrantes del grupo.
-## Sesión 6 — Concurrencia controlada y ajuste del prompt (Regla de Todo o Nada)
+
+## Sesión 6 — Concurrencia controlada, ajuste del prompt y validación estricta de contrato
 Fecha: 11/12/2026 - 14/12/2026
 Participantes: Catherine Ohaco, Martín García, Romina Gilarde
 ### ¿Qué hicimos?
 Incorporamos ejecución concurrente controlada en processor.py mediante sub-lotes (TAMANO_LOTE = 5) y ThreadPoolExecutor (MAX_HILOS = 3), además de normalización de espacios en las respuestas recibidas.
-Analizamos los resultados completos de las 14 consultas en data/state.json y detectamos que ante preguntas mixtas (como consulta_009 y consulta_010) el modelo respondía parcialmente en estado resolved aclarando qué datos faltaban, en lugar de derivarlas a revisión humana.
+Endurecimos la validación en validar_respuesta_item() incorporando conjuntos cerrados para las 7 categorías (CATEGORIAS_VALIDAS) y las 5 fuentes documentales sin duplicados (FUENTES_VALIDAS), y exigiendo que answer sea estrictamente null cuando status es needs_review.
+Ajustamos el prompt en el nodo Message a model de n8n (Gemini models/gemini-3.5-flash-lite) aplicando la Regla de Todo o Nada y ampliamos la batería de pruebas a 16 archivos (incluyendo prueba de prompt injection en consulta_015 y archivo vacío en consulta_016).
 ### Decisiones tomadas tras las pruebas
-Endurecimiento del prompt en n8n (Regla de Todo o Nada): Modificamos las instrucciones del nodo Message a model (Gemini models/gemini-3.5-flash-lite) para prohibir respuestas parciales y exigir que toda consulta con al menos un punto fuera de knowledge_base.md se clasifique obligatoriamente como needs_review.
-Verificación de mejora: Re-ejecutamos el lote de 14 consultas en 3 sub-lotes paralelos, comprobando que consulta_009 y consulta_010 pasaron correctamente a needs_review (quedando un balance final de 11 resolved, 3 needs_review y 0 error) y actualizamos la documentación final en bitacora.md, diseno.md y pruebas.md.
+Alineación total con especificacion_tecnica.md: Corregimos el contrato de salida para que needs_review devuelva answer en null en lugar de cadena vacía y prohibimos respuestas parciales en consultas mixtas.
+Verificación final: Re-ejecutamos el lote completo de 16 consultas en sub-lotes paralelos, obteniendo 11 resolved, 4 needs_review (con answer: null) y 1 error controlado localmente por archivo vacío, actualizando bitacora.md, diseno.md y pruebas.md.
