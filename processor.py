@@ -1,85 +1,148 @@
 import json
 import sys
-import urllib.request
 import urllib.error
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent
+CONFIG_PATH = BASE_DIR / "config.json"
+INBOX_DIR = BASE_DIR / "inbox"
+ESTADO_PATH = BASE_DIR / "estado.json"
+
 TAMANO_LOTE = 5
 MAX_HILOS = 3
 
-def cargar_configuracion(config_path: Path) -> dict:
-    if not config_path.exists():
-        print(f"[ERROR] No se encontró el archivo de configuración: {config_path}")
+CATEGORIAS_VALIDAS = {
+    "institucion",
+    "cursos",
+    "inscripciones",
+    "horarios",
+    "calendario",
+    "certificaciones",
+    "fuera_de_alcance",
+}
+
+FUENTES_VALIDAS = {
+    "institucion",
+    "cursos",
+    "inscripciones",
+    "calendario",
+    "certificaciones",
+}
+
+
+def cargar_configuracion() -> dict:
+    if not CONFIG_PATH.exists():
+        print(f"[CRITICAL] No se encontró el archivo de configuración: {CONFIG_PATH}", file=sys.stderr)
         sys.exit(1)
     try:
-        return json.loads(config_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
-        print(f"[ERROR] El archivo {config_path} tiene un formato JSON inválido: {e}")
+        with CONFIG_PATH.open("r", encoding="utf-8") as f:
+            config = json.load(f)
+    except json.JSONDecodeError as exc:
+        print(f"[CRITICAL] El archivo config.json tiene un formato JSON inválido: {exc}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as exc:
+        print(f"[CRITICAL] Error inesperado al leer config.json: {exc}", file=sys.stderr)
         sys.exit(1)
 
-def cargar_estado(estado_path: Path) -> dict:
-    if not estado_path.exists():
+    if not isinstance(config, dict) or not config.get("webhook_url"):
+        print("[CRITICAL] El archivo config.json debe definir una 'webhook_url' válida.", file=sys.stderr)
+        sys.exit(1)
+
+    return config
+
+
+def cargar_estado() -> dict:
+    if not ESTADO_PATH.exists():
         return {}
     try:
-        contenido = estado_path.read_text(encoding="utf-8").strip()
-        if not contenido:
-            return {}
-        data = json.loads(contenido)
-        if not isinstance(data, dict):
-            raise ValueError("La raíz del archivo de estado debe ser un objeto JSON.")
-        return data
-    except Exception as e:
-        print(f"[ERROR CRÍTICO] El archivo de estado '{estado_path}' está corrupto: {e}")
-        print("Proceso detenido para evitar pérdida o sobrescritura de datos.")
+        with ESTADO_PATH.open("r", encoding="utf-8") as f:
+            contenido = f.read().strip()
+            if not contenido:
+                return {}
+            estado = json.loads(contenido)
+    except json.JSONDecodeError as exc:
+        print(f"[CRITICAL] El archivo de estado está corrupto ({ESTADO_PATH}): {exc}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as exc:
+        print(f"[CRITICAL] No se pudo leer el archivo de estado: {exc}", file=sys.stderr)
         sys.exit(1)
 
-def guardar_estado(estado_path: Path, estado: dict) -> None:
-    estado_path.parent.mkdir(parents=True, exist_ok=True)
-    estado_path.write_text(
-        json.dumps(estado, indent=2, ensure_ascii=False),
-        encoding="utf-8"
-    )
+    if not isinstance(estado, dict):
+        print("[CRITICAL] El archivo de estado debe contener un objeto JSON en la raíz.", file=sys.stderr)
+        sys.exit(1)
 
-def enviar_lote_n8n(webhook_url: str, sublote: list[dict], timeout: int = 90) -> tuple[list[dict], dict | None, str | None]:
-    payload = {"consultas": sublote}
-    datos = json.dumps(payload).encode("utf-8")
+    return estado
+
+
+def guardar_estado(estado: dict) -> None:
+    try:
+        with ESTADO_PATH.open("w", encoding="utf-8") as f:
+            json.dump(estado, f, ensure_ascii=False, indent=2)
+    except Exception as exc:
+        print(f"[ERROR] No se pudo guardar el archivo de estado ({ESTADO_PATH}): {exc}", file=sys.stderr)
+
+
+def enviar_lote_n8n(webhook_url: str, sub_lote: list[dict], timeout: int = 90) -> tuple[bool, list | str]:
+    payload = json.dumps({"consultas": sub_lote}).encode("utf-8")
     req = urllib.request.Request(
         webhook_url,
-        data=datos,
+        data=payload,
         headers={"Content-Type": "application/json"},
-        method="POST"
+        method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            cuerpo = resp.read().decode("utf-8")
-            return sublote, json.loads(cuerpo), None
-    except Exception as e:
-        return sublote, None, f"Error al comunicarse con n8n: {e}"
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            status_code = response.getcode()
+            raw_body = response.read().decode("utf-8")
+            if status_code < 200 or status_code >= 300:
+                return False, f"El Webhook devolvió un código HTTP inesperado: {status_code}"
+    except urllib.error.HTTPError as exc:
+        detalle = exc.read().decode("utf-8", errors="replace")
+        return False, f"El Webhook devolvió HTTP {exc.code}: {detalle[:250]}"
+    except urllib.error.URLError as exc:
+        return False, f"No se pudo conectar con n8n ({exc.reason})."
+    except TimeoutError:
+        return False, f"Tiempo de espera agotado ({timeout}s) esperando respuesta de n8n."
+    except Exception as exc:
+        return False, f"Error inesperado de red al llamar a n8n: {exc}"
 
-def crear_registro_error(consulta_id: str, motivo: str) -> dict:
+    try:
+        data = json.loads(raw_body)
+    except json.JSONDecodeError as exc:
+        return False, f"n8n devolvió una respuesta que no es JSON válido: {exc}"
+
+    if not isinstance(data, dict) or "resultados" not in data or not isinstance(data["resultados"], list):
+        return False, "La respuesta de n8n no contiene la lista 'resultados' esperada."
+
+    return True, data["resultados"]
+
+
+def crear_registro_error(consulta_id: str, mensaje_error: str) -> dict:
     return {
         "id": consulta_id,
-        "category": "error",
+        "category": "fuera_de_alcance",
         "status": "error",
-        "answer": "",
-        "reason": motivo,
+        "answer": None,
+        "reason": mensaje_error,
         "sources": [],
-        "updated_at": datetime.now(timezone.utc).isoformat()
+        "updated_at": datetime.now(timezone.utc).isoformat(),
     }
+
 
 def validar_respuesta_item(consulta_id: str, res: dict | None) -> dict:
     if not isinstance(res, dict):
         return crear_registro_error(
             consulta_id,
-            "n8n no devolvió un objeto válido para este ID en la lista de resultados."
+            "n8n no devolvió un objeto válido para este ID en la lista de resultados.",
         )
 
     if "error" in res and "status" not in res:
         return crear_registro_error(
             consulta_id,
-            f"Error reportado por n8n: {res.get('error')} - {res.get('detalle', '')}"
+            f"Error reportado por n8n: {res.get('error')} - {res.get('detalle', '')}",
         )
 
     campos_obligatorios = {"id", "category", "status", "answer", "reason", "sources"}
@@ -87,13 +150,13 @@ def validar_respuesta_item(consulta_id: str, res: dict | None) -> dict:
     if faltantes:
         return crear_registro_error(
             consulta_id,
-            f"Faltan campos obligatorios en la respuesta: {', '.join(sorted(faltantes))}"
+            f"Faltan campos obligatorios en la respuesta: {', '.join(sorted(faltantes))}",
         )
 
     if res.get("id") != consulta_id:
         return crear_registro_error(
             consulta_id,
-            f"ID inconsistente: se esperaba '{consulta_id}' y se recibió '{res.get('id')}'."
+            f"ID inconsistente: se esperaba '{consulta_id}' y se recibió '{res.get('id')}'.",
         )
 
     status = res.get("status")
@@ -102,22 +165,34 @@ def validar_respuesta_item(consulta_id: str, res: dict | None) -> dict:
     reason = res.get("reason")
     sources = res.get("sources")
 
-    if not isinstance(category, str) or not category.strip():
-        return crear_registro_error(consulta_id, "El campo 'category' debe ser un texto no vacío.")
+    if not isinstance(category, str) or category not in CATEGORIAS_VALIDAS:
+        return crear_registro_error(
+            consulta_id,
+            f"Categoría no válida: '{category}'.",
+        )
 
-    if not isinstance(sources, list) or not all(isinstance(s, str) for s in sources):
-        return crear_registro_error(consulta_id, "El campo 'sources' debe ser una lista de textos.")
+    if not isinstance(sources, list) or not all(isinstance(s, str) and s in FUENTES_VALIDAS for s in sources):
+        return crear_registro_error(
+            consulta_id,
+            f"Fuentes inválidas en 'sources': {sources}",
+        )
+    res["sources"] = list(dict.fromkeys(sources))
 
     if status == "resolved":
+        if not res["sources"]:
+            return crear_registro_error(
+                consulta_id,
+                "Inconsistencia: estado 'resolved' requiere al menos una fuente en 'sources'.",
+            )
         if not isinstance(answer, str) or not answer.strip():
             return crear_registro_error(
                 consulta_id,
-                "Inconsistencia: estado 'resolved' requiere un 'answer' (mail) no vacío."
+                "Inconsistencia: estado 'resolved' requiere un 'answer' no vacío.",
             )
         if reason is not None:
             return crear_registro_error(
                 consulta_id,
-                "Inconsistencia: estado 'resolved' requiere que 'reason' sea null."
+                "Inconsistencia: estado 'resolved' requiere que 'reason' sea null.",
             )
         res["answer"] = " ".join(answer.split())
 
@@ -125,165 +200,133 @@ def validar_respuesta_item(consulta_id: str, res: dict | None) -> dict:
         if not isinstance(reason, str) or not reason.strip():
             return crear_registro_error(
                 consulta_id,
-                "Inconsistencia: estado 'needs_review' requiere un 'reason' explicativo."
+                "Inconsistencia: estado 'needs_review' requiere un 'reason' explicativo.",
             )
-        if answer is None:
-            res["answer"] = ""
-        elif not isinstance(answer, str):
+        if answer not in (None, ""):
             return crear_registro_error(
                 consulta_id,
-                "Inconsistencia: 'answer' debe ser texto o cadena vacía."
+                "Inconsistencia: estado 'needs_review' requiere que 'answer' sea null.",
             )
+        res["answer"] = None
 
     else:
         return crear_registro_error(
             consulta_id,
-            f"Valor de 'status' no permitido: '{status}'."
+            f"Valor de 'status' no permitido: '{status}'.",
         )
 
     res["updated_at"] = datetime.now(timezone.utc).isoformat()
     return res
-def imprimir_resumen(resueltas: int, revision: int, errores: int, omitidas: int, detalle_errores: list[str]) -> None:
-    print("\n--- Resumen de ejecución ---")
-    print(f"Resueltas (resolved)      : {resueltas}")
-    print(f"A revisión (needs_review) : {revision}")
-    print(f"Con error (error)         : {errores}")
-    print(f"Omitidas (ya finalizadas) : {omitidas}")
 
-    if detalle_errores:
-        print("\n--- Detalle de errores ---")
-        for err in detalle_errores:
-            print(err)
 
 def main() -> int:
-    base_dir = Path(".").resolve()
-    config = cargar_configuracion(base_dir / "config.json")
+    config = cargar_configuracion()
+    webhook_url = config["webhook_url"]
+    estado = cargar_estado()
 
-    inbox_dir = base_dir / config.get("inbox_dir", "inbox")
-    estado_path = base_dir / config.get("state_file", "estado.json")
-    webhook_url = config.get("webhook_url", "")
-    timeout = int(config.get("timeout", 90))
-
-    if not webhook_url:
-        print("[ERROR] 'webhook_url' no está configurado en config.json.")
+    if not INBOX_DIR.exists() or not INBOX_DIR.is_dir():
+        print(f"[CRITICAL] No se encontró la carpeta de entrada: {INBOX_DIR}", file=sys.stderr)
         return 1
 
-    if not inbox_dir.exists():
-        print(f"[AVISO] La carpeta '{inbox_dir}' no existe. Creándola...")
-        inbox_dir.mkdir(parents=True, exist_ok=True)
-
-    estado = cargar_estado(estado_path)
-    archivos_txt = sorted(inbox_dir.glob("*.txt"))
-
-    if not archivos_txt:
-        print("No se encontraron archivos .txt en la carpeta inbox.")
+    archivos = sorted(INBOX_DIR.glob("*.txt"))
+    if not archivos:
+        print(f"[INFO] No se encontraron archivos .txt en {INBOX_DIR}.")
         return 0
 
-    consultas_pendientes = []
-    omitidas = 0
-    errores_locales = 0
-    detalle_errores = []
+    contadores = {
+        "resolved": 0,
+        "needs_review": 0,
+        "error": 0,
+        "omitidas": 0,
+    }
 
-    for archivo in archivos_txt:
+    pendientes = []
+
+    for archivo in archivos:
         consulta_id = archivo.stem
-        registro_previo = estado.get(consulta_id, {})
-        estado_previo = registro_previo.get("status")
+        registro_previo = estado.get(consulta_id)
 
-        if estado_previo in ("resolved", "needs_review"):
-            print(f"[OMITIDO] '{consulta_id}' ya finalizó con estado '{estado_previo}'.")
-            omitidas += 1
+        if isinstance(registro_previo, dict) and registro_previo.get("status") in {"resolved", "needs_review"}:
+            print(f"[OMITIDO] '{consulta_id}' ya finalizó con estado '{registro_previo.get('status')}'.")
+            contadores["omitidas"] += 1
             continue
 
         try:
-            pregunta = archivo.read_text(encoding="utf-8").strip()
-        except Exception as e:
-            motivo = f"No se pudo leer el archivo: {e}"
-            estado[consulta_id] = crear_registro_error(consulta_id, motivo)
-            detalle_errores.append(f"[ERROR] '{consulta_id}': {motivo}")
-            errores_locales += 1
+            with archivo.open("r", encoding="utf-8") as f:
+                pregunta = f.read().strip()
+        except Exception as exc:
+            msg = f"No se pudo leer el archivo '{archivo.name}': {exc}"
+            print(f"[ERROR] {msg}")
+            estado[consulta_id] = crear_registro_error(consulta_id, msg)
+            contadores["error"] += 1
             continue
 
         if not pregunta:
-            motivo = "El archivo de consulta está vacío."
-            estado[consulta_id] = crear_registro_error(consulta_id, motivo)
-            detalle_errores.append(f"[ERROR] '{consulta_id}': {motivo}")
-            errores_locales += 1
+            msg = "El archivo está vacío."
+            print(f"[ERROR] '{consulta_id}': {msg}")
+            estado[consulta_id] = crear_registro_error(consulta_id, msg)
+            contadores["error"] += 1
             continue
 
-        consultas_pendientes.append({
-            "id": consulta_id,
-            "question": pregunta
-        })
+        pendientes.append({"id": consulta_id, "pregunta": pregunta})
 
-    if not consultas_pendientes:
-        guardar_estado(estado_path, estado)
-        imprimir_resumen(0, 0, errores_locales, omitidas, detalle_errores)
-        return 0
+    if pendientes:
+        sub_lotes = [pendientes[i : i + TAMANO_LOTE] for i in range(0, len(pendientes), TAMANO_LOTE)]
+        print(
+            f"[INFO] Procesando {len(pendientes)} consulta(s) en {len(sub_lotes)} sub-lote(s) "
+            f"(máximo {TAMANO_LOTE} por lote, hasta {MAX_HILOS} hilos en paralelo)..."
+        )
 
-    sublotes = [
-        consultas_pendientes[i:i + TAMANO_LOTE]
-        for i in range(0, len(consultas_pendientes), TAMANO_LOTE)
-    ]
-
-    print(f"\nEnviando {len(consultas_pendientes)} consultas en {len(sublotes)} sub-lotes paralelos a n8n...")
-
-    conteo = {"resolved": 0, "needs_review": 0, "error": 0}
-
-    with ThreadPoolExecutor(max_workers=MAX_HILOS) as executor:
-        futuros = [
-            executor.submit(enviar_lote_n8n, webhook_url, sublote, timeout)
-            for sublote in sublotes
-        ]
-
-        for futuro in as_completed(futuros):
-            sublote, respuesta_n8n, error_red = futuro.result()
-
-            if error_red:
-                for item in sublote:
-                    cid = item["id"]
-                    estado[cid] = crear_registro_error(cid, error_red)
-                    detalle_errores.append(f"[ERROR] '{cid}': {error_red}")
-                    conteo["error"] += 1
-                continue
-
-            resultados = respuesta_n8n.get("resultados") if isinstance(respuesta_n8n, dict) else None
-
-            if not isinstance(resultados, list):
-                msg = "Respuesta de n8n inválida: se esperaba un objeto con la lista 'resultados'."
-                for item in sublote:
-                    cid = item["id"]
-                    estado[cid] = crear_registro_error(cid, msg)
-                    detalle_errores.append(f"[ERROR] '{cid}': {msg}")
-                    conteo["error"] += 1
-                continue
-
-            mapa_resultados = {
-                r.get("id"): r for r in resultados if isinstance(r, dict) and "id" in r
+        with ThreadPoolExecutor(max_workers=MAX_HILOS) as executor:
+            futuros = {
+                executor.submit(enviar_lote_n8n, webhook_url, sub_lote): sub_lote
+                for sub_lote in sub_lotes
             }
 
-            for item in sublote:
-                cid = item["id"]
-                validado = validar_respuesta_item(cid, mapa_resultados.get(cid))
-                estado[cid] = validado
-                st = validado["status"]
-                conteo[st] += 1
+            for futuro in as_completed(futuros):
+                sub_lote = futuros[futuro]
+                ids_sub_lote = [c["id"] for c in sub_lote]
 
-                if st == "resolved":
-                    print(f"[OK] '{cid}' -> resolved (categoría: {validado['category']}).")
-                elif st == "needs_review":
-                    print(f"[REVISIÓN] '{cid}' -> needs_review ({validado['reason']}).")
-                else:
-                    detalle_errores.append(f"[ERROR] '{cid}': {validado['reason']}")
+                try:
+                    exito, resultados = futuro.result()
+                except Exception as exc:
+                    exito = False
+                    resultados = f"Excepción no controlada en hilo de ejecución: {exc}"
 
-    guardar_estado(estado_path, estado)
-    imprimir_resumen(
-        conteo["resolved"],
-        conteo["needs_review"],
-        errores_locales + conteo["error"],
-        omitidas,
-        detalle_errores
-    )
+                if not exito:
+                    print(f"[ERROR] Fallo en sub-lote {ids_sub_lote}: {resultados}")
+                    for item in sub_lote:
+                        cid = item["id"]
+                        estado[cid] = crear_registro_error(cid, str(resultados))
+                        contadores["error"] += 1
+                    continue
+
+                mapa_resultados = {r.get("id"): r for r in resultados if isinstance(r, dict)}
+
+                for item in sub_lote:
+                    cid = item["id"]
+                    res_crudo = mapa_resultados.get(cid)
+                    registro_validado = validar_respuesta_item(cid, res_crudo)
+                    estado[cid] = registro_validado
+
+                    st = registro_validado["status"]
+                    contadores[st] += 1
+
+                    if st == "error":
+                        print(f"[ERROR] '{cid}': {registro_validado['reason']}")
+                    else:
+                        print(f"[OK] '{cid}' -> status: '{st}', category: '{registro_validado['category']}'.")
+
+    guardar_estado(estado)
+
+    print("\n--- Resumen de ejecución ---")
+    print(f"Resueltas (resolved)      : {contadores['resolved']}")
+    print(f"A revisión (needs_review) : {contadores['needs_review']}")
+    print(f"Con error (error)         : {contadores['error']}")
+    print(f"Omitidas (ya finalizadas) : {contadores['omitidas']}")
+
     return 0
 
-sys.exit(main())
 
+if __name__ == "__main__":
+    sys.exit(main())
